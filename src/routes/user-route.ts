@@ -81,7 +81,11 @@ export const userRoutes = new Elysia({ prefix: '/api' })
           created_at: result.user.createdAt,
         },
       }
-    } catch {
+    } catch (error) {
+      // Hanya kode error: pesan Drizzle bisa memuat nilai token pada bagian params.
+      const typed = error as { code?: string; cause?: { code?: string } }
+      const code = typed.code ?? typed.cause?.code ?? 'unknown'
+      console.error('GET /api/users/current gagal:', code)
       set.status = 500
       return { error: 'terjadi kesalahan pada server' }
     }
