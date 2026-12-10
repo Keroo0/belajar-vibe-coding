@@ -69,3 +69,12 @@ export async function getCurrentUser(token: string): Promise<GetCurrentUserResul
   if (!row) return { ok: false, reason: 'unauthorized' }
   return { ok: true, user: row }
 }
+
+export type LogoutUserResult = { ok: true } | { ok: false; reason: 'unauthorized' }
+
+export async function logoutUser(token: string): Promise<LogoutUserResult> {
+  const [result] = await db.delete(sessions).where(eq(sessions.token, token))
+
+  if (result.affectedRows === 0) return { ok: false, reason: 'unauthorized' }
+  return { ok: true }
+}
