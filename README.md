@@ -1,25 +1,18 @@
 # belajar-vibe-coding
 
 Fondasi backend API: Bun + TypeScript, Elysia untuk HTTP, Drizzle ORM untuk MySQL.
-Belum ada fitur bisnis, model domain, autentikasi, atau deployment.
+Mencakup registrasi user; login, autentikasi, dan deployment belum tersedia.
 
 ## Prasyarat
 
 - [Bun](https://bun.sh) 1.2+
 - MySQL 8.4 yang berjalan di `127.0.0.1:3307`
 
-## Menjalankan MySQL (Windows, tanpa installer)
+## Menjalankan MySQL
 
-MySQL 8.4.9 di mesin ini dipasang portable di `D:\dev\mysql`, tanpa service Windows.
-`D:\dev\mysql\server\bin` sudah ditambahkan ke PATH user, jadi `mysql` dan `mysqld` bisa dipanggil langsung dari terminal baru:
-
-```powershell
-mysqld --defaults-file="D:\dev\mysql\my.ini" --console
-```
-
-Database `app_dev` dan user `app` sudah dibuat. Untuk menghentikan server, tekan `Ctrl+C` di jendela tersebut.
-
-Kalau memakai MySQL lain (XAMPP, Laragon, server remote), cukup sesuaikan `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, dan `DB_NAME` di `.env`.
+Pastikan MySQL 8.4 berjalan dan konfigurasi koneksi tersedia di `.env`.
+Salin `.env.example` menjadi `.env`, lalu isi nilainya sesuai lingkungan lokal.
+Jangan commit `.env` atau membagikan nilai credential-nya.
 
 ## Setup proyek
 
@@ -36,8 +29,27 @@ bun run dev
 
 | Method | Path          | Respons                                        |
 | ------ | ------------- | ---------------------------------------------- |
-| GET    | `/health`     | `{"status":"ok","uptime":...}`                 |
+| GET    | `/health`     | `{"status":"ok","uptime":...}`              |
 | GET    | `/health/db`  | `{"status":"ok","database":"reachable"}`, 503 bila DB tidak bisa diakses |
+| POST   | `/api/user`   | Registrasi user baru                           |
+
+### Registrasi user
+
+Kirim JSON berisi `name`, `email`, dan `password` ke `POST /api/user`.
+Password di-hash sebelum disimpan dan tidak dikembalikan dalam respons.
+
+```json
+{
+  "name": "Nama User",
+  "email": "user@example.com",
+  "password": "<your-password>"
+}
+```
+
+- `201 Created`: `{"data":"ok"}`
+- `409 Conflict`: `{"error":"email sudah di gunakan"}` untuk email duplikat.
+- `422 Unprocessable Entity`: body tidak valid.
+- `500 Internal Server Error`: terjadi kesalahan server tanpa detail internal.
 
 Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...)` di `src/app.ts`.
 
@@ -58,8 +70,9 @@ Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...
 2. `bun run db:generate` membuat SQL baru di `drizzle/`.
 3. `bun run db:migrate` menerapkannya.
 
-Schema masih kosong, jadi `db:generate` saat ini menghasilkan "No schema changes".
-Alur generate dan migrate sudah diuji end-to-end terhadap MySQL lokal.
+Skema `user` dikelola di `src/db/schema.ts`. Jalankan `bun run db:generate`
+untuk membuat migrasi dan `bun run db:migrate` untuk menerapkannya.
+Migrasi membutuhkan database MySQL yang sudah tersedia.
 
 ## Keputusan teknis
 
