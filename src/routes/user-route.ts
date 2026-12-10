@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia'
-import { getCurrentUser, loginUser, registerUser } from '../services/user-service'
+import { getCurrentUser, loginUser, logoutUser, registerUser } from '../services/user-service'
 
 function readBearerToken(header: string | undefined): string | null {
   if (!header) return null
@@ -86,6 +86,30 @@ export const userRoutes = new Elysia({ prefix: '/api' })
       const typed = error as { code?: string; cause?: { code?: string } }
       const code = typed.code ?? typed.cause?.code ?? 'unknown'
       console.error('GET /api/users/current gagal:', code)
+      set.status = 500
+      return { error: 'terjadi kesalahan pada server' }
+    }
+  })
+  .delete('/users/logout', async ({ headers, set }) => {
+    try {
+      const token = readBearerToken(headers.authorization)
+      if (!token) {
+        set.status = 401
+        return { error: 'Unauthorize' }
+      }
+
+      const result = await logoutUser(token)
+      if (!result.ok) {
+        set.status = 401
+        return { error: 'Unauthorize' }
+      }
+
+      set.status = 200
+      return { data: 'ok' }
+    } catch (error) {
+      const typed = error as { code?: string; cause?: { code?: string } }
+      const code = typed.code ?? typed.cause?.code ?? 'unknown'
+      console.error('DELETE /api/users/logout gagal:', code)
       set.status = 500
       return { error: 'terjadi kesalahan pada server' }
     }

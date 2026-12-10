@@ -34,6 +34,7 @@ bun run dev
 | POST   | `/api/user`   | Registrasi user baru                           |
 | POST   | `/api/users/login` | Login dan membuat session user                 |
 | GET    | `/api/users/current` | Data user pemilik token `Authorization: Bearer <token>` |
+| DELETE | `/api/users/logout` | Hapus session milik token `Authorization: Bearer <token>` |
 
 ### Registrasi user
 
@@ -100,6 +101,23 @@ Authorization: Bearer <uuid-token>
 
 Token dibaca dari tabel `session`, bukan dari tabel `user`. `password` dan `token`
 tidak pernah dikembalikan dalam respons.
+
+### Logout user
+
+Kirim token dari login pada header:
+
+```
+Authorization: Bearer <uuid-token>
+```
+
+- `200 OK`: `{"data":"ok"}`. Row session dengan token itu dihapus.
+- `401 Unauthorized`: `{"error":"Unauthorize"}` bila header tidak ada, formatnya bukan
+  `Bearer <token>`, atau token tidak ada di tabel `session` (termasuk token yang sudah
+  di-logout dan dipakai lagi).
+- `500 Internal Server Error`: terjadi kesalahan server tanpa detail internal.
+
+Setelah logout, token yang sama ditolak oleh `GET /api/users/current`. Logout hanya
+menghapus satu session; tidak ada endpoint untuk logout semua perangkat.
 
 Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...)` di `src/app.ts`.
 
