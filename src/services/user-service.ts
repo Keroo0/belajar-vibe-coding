@@ -53,3 +53,19 @@ export async function loginUser(input: LoginUserInput): Promise<LoginUserResult>
 
   return { ok: true, token }
 }
+
+export type GetCurrentUserResult =
+  | { ok: true; user: { id: number; name: string; email: string; createdAt: Date } }
+  | { ok: false; reason: 'unauthorized' }
+
+export async function getCurrentUser(token: string): Promise<GetCurrentUserResult> {
+  const [row] = await db
+    .select({ id: users.id, name: users.name, email: users.email, createdAt: users.createdAt })
+    .from(sessions)
+    .innerJoin(users, eq(sessions.userId, users.id))
+    .where(eq(sessions.token, token))
+    .limit(1)
+
+  if (!row) return { ok: false, reason: 'unauthorized' }
+  return { ok: true, user: row }
+}

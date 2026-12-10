@@ -33,6 +33,7 @@ bun run dev
 | GET    | `/health/db`  | `{"status":"ok","database":"reachable"}`, 503 bila DB tidak bisa diakses |
 | POST   | `/api/user`   | Registrasi user baru                           |
 | POST   | `/api/users/login` | Login dan membuat session user                 |
+| GET    | `/api/users/current` | Data user pemilik token `Authorization: Bearer <token>` |
 
 ### Registrasi user
 
@@ -73,6 +74,32 @@ session baru dan mengembalikan token UUID.
 Token session belum memiliki masa berlaku atau endpoint logout. Perlakukan
 token sebagai rahasia dan jangan gunakan untuk autentikasi produksi tanpa
 kebijakan masa berlaku dan pencabutan session.
+
+### Get current user
+
+Kirim token dari login pada header:
+
+```
+Authorization: Bearer <uuid-token>
+```
+
+- `200 OK`:
+  ```json
+  {
+    "data": {
+      "id": 1,
+      "name": "Nama User",
+      "email": "user@example.com",
+      "created_at": "2026-12-10T08:45:00.000Z"
+    }
+  }
+  ```
+- `401 Unauthorized`: `{"error":"Unauthorize"}` bila header tidak ada, formatnya bukan
+  `Bearer <token>`, atau token tidak ada di tabel `session`.
+- `500 Internal Server Error`: terjadi kesalahan server tanpa detail internal.
+
+Token dibaca dari tabel `session`, bukan dari tabel `user`. `password` dan `token`
+tidak pernah dikembalikan dalam respons.
 
 Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...)` di `src/app.ts`.
 
