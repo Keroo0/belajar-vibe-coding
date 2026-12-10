@@ -8,6 +8,13 @@
       "when": 1796891628913,
       "tag": "0000_lazy_maelstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1796892936270,
+      "tag": "0001_chief_victor_mancha",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 # belajar-vibe-coding
 
 Fondasi backend API: Bun + TypeScript, Elysia untuk HTTP, Drizzle ORM untuk MySQL.
-Mencakup registrasi user; login, autentikasi, dan deployment belum tersedia.
+Mencakup registrasi dan login user; middleware autentikasi dan deployment belum tersedia.
 
 ## Prasyarat
 
@@ -32,6 +32,7 @@ bun run dev
 | GET    | `/health`     | `{"status":"ok","uptime":...}`              |
 | GET    | `/health/db`  | `{"status":"ok","database":"reachable"}`, 503 bila DB tidak bisa diakses |
 | POST   | `/api/user`   | Registrasi user baru                           |
+| POST   | `/api/users/login` | Login dan membuat session user                 |
 
 ### Registrasi user
 
@@ -50,6 +51,28 @@ Password di-hash sebelum disimpan dan tidak dikembalikan dalam respons.
 - `409 Conflict`: `{"error":"email sudah di gunakan"}` untuk email duplikat.
 - `422 Unprocessable Entity`: body tidak valid.
 - `500 Internal Server Error`: terjadi kesalahan server tanpa detail internal.
+
+### Login user
+
+Kirim JSON berisi `email` dan `password` ke `POST /api/users/login`.
+Password dibandingkan dengan hash yang tersimpan. Login berhasil membuat row
+session baru dan mengembalikan token UUID.
+
+```json
+{
+  "email": "user@example.com",
+  "password": "<your-password>"
+}
+```
+
+- `200 OK`: `{"data":"<uuid-token>"}`
+- `401 Unauthorized`: `{"error":"email atau pw salah"}` untuk email atau password yang salah.
+- `422 Unprocessable Entity`: body tidak valid.
+- `500 Internal Server Error`: terjadi kesalahan server tanpa detail internal.
+
+Token session belum memiliki masa berlaku atau endpoint logout. Perlakukan
+token sebagai rahasia dan jangan gunakan untuk autentikasi produksi tanpa
+kebijakan masa berlaku dan pencabutan session.
 
 Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...)` di `src/app.ts`.
 
@@ -70,8 +93,8 @@ Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...
 2. `bun run db:generate` membuat SQL baru di `drizzle/`.
 3. `bun run db:migrate` menerapkannya.
 
-Skema `user` dikelola di `src/db/schema.ts`. Jalankan `bun run db:generate`
-untuk membuat migrasi dan `bun run db:migrate` untuk menerapkannya.
+Skema `user` dan `session` dikelola di `src/db/schema.ts`. Jalankan
+`bun run db:generate` untuk membuat migrasi dan `bun run db:migrate` untuk menerapkannya.
 Migrasi membutuhkan database MySQL yang sudah tersedia.
 
 ## Keputusan teknis
