@@ -1,5 +1,12 @@
 import { Elysia, t } from 'elysia'
-import { loginUser, registerUser } from '../services/user-service'
+import { getCurrentUser, loginUser, registerUser } from '../services/user-service'
+
+function readBearerToken(header: string | undefined): string | null {
+  if (!header) return null
+  const [scheme, token] = header.split(' ')
+  if (scheme?.toLowerCase() !== 'bearer' || !token) return null
+  return token
+}
 
 export const userRoutes = new Elysia({ prefix: '/api' })
   .post(
@@ -51,3 +58,31 @@ export const userRoutes = new Elysia({ prefix: '/api' })
       }),
     },
   )
+  .get('/users/current', async ({ headers, set }) => {
+    try {
+      const token = readBearerToken(headers.authorization)
+      if (!token) {
+        set.status = 401
+        return { error: 'Unauthorize' }
+      }
+
+      const result = await getCurrentUser(token)
+      if (!result.ok) {
+        set.status = 401
+        return { error: 'Unauthorize' }
+      }
+
+      set.status = 200
+      return {
+        data: {
+          id: result.user.id,
+          name: result.user.name,
+          email: result.user.email,
+          created_at: result.user.createdAt,
+        },
+      }
+    } catch {
+      set.status = 500
+      return { error: 'terjadi kesalahan pada server' }
+    }
+  })
