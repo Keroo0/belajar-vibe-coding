@@ -145,9 +145,9 @@ Migrasi membutuhkan database MySQL yang sudah tersedia.
 ## Keputusan teknis
 
 - Port MySQL `3307`, bukan `3306`, agar tidak bentrok dengan MySQL lain di mesin ini.
-- `allowPublicKeyRetrieval: true` di `src/db/client.ts` hanya untuk MySQL lokal tanpa TLS
-  (MySQL 8.4 memakai `caching_sha2_password`). Untuk server non-lokal, pakai TLS atau
-  `serverPublicKey` dan hapus opsi itu.
+- `allowPublicKeyRetrieval` dikendalikan `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, default `false`.
+  Set `true` hanya untuk MySQL lokal tanpa TLS (MySQL 8.4 memakai `caching_sha2_password`).
+  Untuk server non-lokal, pakai TLS atau `serverPublicKey` dan biarkan flag `false`.
 - Kredensial dibaca per field (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`)
   dari satu modul `src/db/config.ts`, dipakai bersama oleh aplikasi dan `drizzle.config.ts`.
 - Pool koneksi dibuat lazy: aplikasi tetap start walau database mati, dan
