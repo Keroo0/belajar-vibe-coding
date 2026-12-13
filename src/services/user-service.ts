@@ -1,9 +1,12 @@
 import { compare, hash } from 'bcryptjs'
-import { eq } from 'drizzle-orm'
+import { and, eq, gte, lt } from 'drizzle-orm'
 import { db } from '../db/client'
 import { sessions, users } from '../db/schema'
 
 const dummyPasswordHash = await hash('dummy-password', 10)
+
+const SESSION_TTL_DAYS = 30
+const sessionCutoff = () => new Date(Date.now() - SESSION_TTL_DAYS * 24 * 60 * 60 * 1000)
 
 export type RegisterUserInput = {
   name: string
@@ -55,6 +58,8 @@ export async function loginUser(input: LoginUserInput): Promise<LoginUserResult>
     return { ok: false, reason: 'invalid_credentials' }
   }
 
+  await db.delete(sessions).where(lt(sessions.createdAt, sessionCutoff()))
+
   const token = crypto.randomUUID()
   await db.insert(sessions).values({ token, userId: user.id })
 
@@ -70,7 +75,7 @@ export async function getCurrentUser(token: string): Promise<GetCurrentUserResul
     .select({ id: users.id, name: users.name, email: users.email, createdAt: users.createdAt })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
-    .where(eq(sessions.token, token))
+    .where(and(eq(sessions.token, token), gte(sessions.createdAt, sessionCutoff())))
     .limit(1)
 
   if (!row) return { ok: false, reason: 'unauthorized' }
@@ -80,7 +85,9 @@ export async function getCurrentUser(token: string): Promise<GetCurrentUserResul
 export type LogoutUserResult = { ok: true } | { ok: false; reason: 'unauthorized' }
 
 export async function logoutUser(token: string): Promise<LogoutUserResult> {
-  const [result] = await db.delete(sessions).where(eq(sessions.token, token))
+  const [result] = await db
+    .delete(sessions)
+    .where(and(eq(sessions.token, token), gte(sessions.createdAt, sessionCutoff())))
 
   if (result.affectedRows === 0) return { ok: false, reason: 'unauthorized' }
   return { ok: true }
