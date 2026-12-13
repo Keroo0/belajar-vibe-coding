@@ -1,7 +1,7 @@
 # belajar-vibe-coding
 
 Fondasi backend API: Bun + TypeScript, Elysia untuk HTTP, Drizzle ORM untuk MySQL.
-Mencakup registrasi dan login user; middleware autentikasi dan deployment belum tersedia.
+Mencakup registrasi, login, get current user, dan logout; middleware autentikasi dan deployment belum tersedia.
 
 ## Prasyarat
 
@@ -72,9 +72,11 @@ session baru dan mengembalikan token UUID.
 - `422 Unprocessable Entity`: body tidak valid.
 - `500 Internal Server Error`: terjadi kesalahan server tanpa detail internal.
 
-Token session belum memiliki masa berlaku atau endpoint logout. Perlakukan
-token sebagai rahasia dan jangan gunakan untuk autentikasi produksi tanpa
-kebijakan masa berlaku dan pencabutan session.
+Token session berlaku 30 hari sejak login dan tidak diperpanjang otomatis. Tidak ada
+refresh token. Perlakukan token sebagai rahasia dan jangan gunakan untuk autentikasi
+produksi tanpa kebijakan pencabutan session.
+
+Session yang lebih tua dari 30 hari dianggap tidak valid dan ditolak dengan `401`.
 
 ### Get current user
 
@@ -118,6 +120,8 @@ Authorization: Bearer <uuid-token>
 
 Setelah logout, token yang sama ditolak oleh `GET /api/users/current`. Logout hanya
 menghapus satu session; tidak ada endpoint untuk logout semua perangkat.
+
+Session yang lebih tua dari 30 hari dianggap tidak valid dan ditolak dengan `401`.
 
 Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...)` di `src/app.ts`.
 
