@@ -1,9 +1,8 @@
-import { compare, hash } from 'bcryptjs'
 import { and, eq, gte, lt } from 'drizzle-orm'
 import { db } from '../db/client'
 import { sessions, users } from '../db/schema'
 
-const dummyPasswordHash = await hash('dummy-password', 10)
+const dummyPasswordHash = await Bun.password.hash('dummy-password')
 
 const SESSION_TTL_DAYS = 30
 const sessionCutoff = () => new Date(Date.now() - SESSION_TTL_DAYS * 24 * 60 * 60 * 1000)
@@ -17,7 +16,7 @@ export type RegisterUserInput = {
 export type RegisterUserResult = { ok: true } | { ok: false; reason: 'email_taken' }
 
 export async function registerUser(input: RegisterUserInput): Promise<RegisterUserResult> {
-  const passwordHash = await hash(input.password, 10)
+  const passwordHash = await Bun.password.hash(input.password)
 
   try {
     await db.insert(users).values({
@@ -50,11 +49,11 @@ export async function loginUser(input: LoginUserInput): Promise<LoginUserResult>
     .limit(1)
 
   if (!user) {
-    await compare(input.password, dummyPasswordHash)
+    await Bun.password.verify(input.password, dummyPasswordHash)
     return { ok: false, reason: 'invalid_credentials' }
   }
 
-  if (!(await compare(input.password, user.password))) {
+  if (!(await Bun.password.verify(input.password, user.password))) {
     return { ok: false, reason: 'invalid_credentials' }
   }
 
