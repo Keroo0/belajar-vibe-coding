@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { sessions, users } from '../db/schema'
 
+const dummyPasswordHash = await hash('dummy-password', 10)
+
 export type RegisterUserInput = {
   name: string
   email: string
@@ -44,7 +46,12 @@ export async function loginUser(input: LoginUserInput): Promise<LoginUserResult>
     .where(eq(users.email, input.email))
     .limit(1)
 
-  if (!user || !(await compare(input.password, user.password))) {
+  if (!user) {
+    await compare(input.password, dummyPasswordHash)
+    return { ok: false, reason: 'invalid_credentials' }
+  }
+
+  if (!(await compare(input.password, user.password))) {
     return { ok: false, reason: 'invalid_credentials' }
   }
 
