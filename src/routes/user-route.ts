@@ -3,9 +3,8 @@ import { getCurrentUser, loginUser, logoutUser, registerUser } from '../services
 
 function readBearerToken(header: string | undefined): string | null {
   if (!header) return null
-  const [scheme, token] = header.split(' ')
-  if (scheme?.toLowerCase() !== 'bearer' || !token) return null
-  return token
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim())
+  return match?.[1] ?? null
 }
 
 export const userRoutes = new Elysia({ prefix: '/api' })
@@ -21,16 +20,18 @@ export const userRoutes = new Elysia({ prefix: '/api' })
 
         set.status = 201
         return { data: 'ok' }
-      } catch {
+      } catch (error) {
+        const typed = error as { code?: string; cause?: { code?: string } }
+        console.error('POST /api/user gagal:', typed.code ?? typed.cause?.code ?? 'unknown')
         set.status = 500
         return { error: 'terjadi kesalahan pada server' }
       }
     },
     {
       body: t.Object({
-        name: t.String({ minLength: 1 }),
-        email: t.String({ format: 'email' }),
-        password: t.String({ minLength: 1 }),
+        name: t.String({ minLength: 1, maxLength: 255 }),
+        email: t.String({ format: 'email', maxLength: 255 }),
+        password: t.String({ minLength: 1, maxLength: 72 }),
       }),
     },
   )
@@ -46,15 +47,17 @@ export const userRoutes = new Elysia({ prefix: '/api' })
 
         set.status = 200
         return { data: result.token }
-      } catch {
+      } catch (error) {
+        const typed = error as { code?: string; cause?: { code?: string } }
+        console.error('POST /api/users/login gagal:', typed.code ?? typed.cause?.code ?? 'unknown')
         set.status = 500
         return { error: 'terjadi kesalahan pada server' }
       }
     },
     {
       body: t.Object({
-        email: t.String({ format: 'email' }),
-        password: t.String({ minLength: 1 }),
+        email: t.String({ format: 'email', maxLength: 255 }),
+        password: t.String({ minLength: 1, maxLength: 72 }),
       }),
     },
   )

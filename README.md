@@ -1,7 +1,7 @@
 # belajar-vibe-coding
 
 Fondasi backend API: Bun + TypeScript, Elysia untuk HTTP, Drizzle ORM untuk MySQL.
-Mencakup registrasi dan login user; middleware autentikasi dan deployment belum tersedia.
+Mencakup registrasi, login, get current user, dan logout; middleware autentikasi dan deployment belum tersedia.
 
 ## Prasyarat
 
@@ -72,9 +72,11 @@ session baru dan mengembalikan token UUID.
 - `422 Unprocessable Entity`: body tidak valid.
 - `500 Internal Server Error`: terjadi kesalahan server tanpa detail internal.
 
-Token session belum memiliki masa berlaku atau endpoint logout. Perlakukan
-token sebagai rahasia dan jangan gunakan untuk autentikasi produksi tanpa
-kebijakan masa berlaku dan pencabutan session.
+Token session berlaku 30 hari sejak login dan tidak diperpanjang otomatis. Tidak ada
+refresh token. Perlakukan token sebagai rahasia dan jangan gunakan untuk autentikasi
+produksi tanpa kebijakan pencabutan session.
+
+Session yang lebih tua dari 30 hari dianggap tidak valid dan ditolak dengan `401`.
 
 ### Get current user
 
@@ -119,6 +121,8 @@ Authorization: Bearer <uuid-token>
 Setelah logout, token yang sama ditolak oleh `GET /api/users/current`. Logout hanya
 menghapus satu session; tidak ada endpoint untuk logout semua perangkat.
 
+Session yang lebih tua dari 30 hari dianggap tidak valid dan ditolak dengan `401`.
+
 Route baru: buat file di `src/routes/`, ekspor `Elysia` instance, lalu `.use(...)` di `src/app.ts`.
 
 ## Script
@@ -145,9 +149,9 @@ Migrasi membutuhkan database MySQL yang sudah tersedia.
 ## Keputusan teknis
 
 - Port MySQL `3307`, bukan `3306`, agar tidak bentrok dengan MySQL lain di mesin ini.
-- `allowPublicKeyRetrieval: true` di `src/db/client.ts` hanya untuk MySQL lokal tanpa TLS
-  (MySQL 8.4 memakai `caching_sha2_password`). Untuk server non-lokal, pakai TLS atau
-  `serverPublicKey` dan hapus opsi itu.
+- `allowPublicKeyRetrieval` dikendalikan `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, default `false`.
+  Set `true` hanya untuk MySQL lokal tanpa TLS (MySQL 8.4 memakai `caching_sha2_password`).
+  Untuk server non-lokal, pakai TLS atau `serverPublicKey` dan biarkan flag `false`.
 - Kredensial dibaca per field (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`)
   dari satu modul `src/db/config.ts`, dipakai bersama oleh aplikasi dan `drizzle.config.ts`.
 - Pool koneksi dibuat lazy: aplikasi tetap start walau database mati, dan

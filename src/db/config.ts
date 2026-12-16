@@ -18,3 +18,5 @@ export const dbConfig = {
   password: required('DB_PASSWORD'),
   database: required('DB_NAME'),
 }
+
+export const allowPublicKeyRetrieval = process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true'
