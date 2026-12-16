@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
 import { healthRoutes } from './routes/health'
+import { swaggerRoutes } from './routes/swagger'
 import { userRoutes } from './routes/user-route'
 
 export const app = new Elysia()
@@ -11,3 +12,4 @@ export const app = new Elysia()
 	})
 	.use(healthRoutes)
 	.use(userRoutes)
+	.use(swaggerRoutes)

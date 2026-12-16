@@ -1,0 +1,275 @@
+openapi: 3.0.3
+info:
+  title: belajar-vibe-coding
+  version: '1.0.0'
+  description: API untuk pemeriksaan layanan, registrasi akun, dan autentikasi berbasis sesi MySQL.
+servers:
+  - url: http://localhost:3000
+    description: Server lokal dengan PORT bawaan
+tags:
+  - name: Kesehatan
+  - name: Akun
+paths:
+  /health:
+    get:
+      tags: [Kesehatan]
+      operationId: getHealth
+      summary: Periksa proses aplikasi
+      responses:
+        '200':
+          description: Proses berjalan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, uptime]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  uptime:
+                    type: number
+                    minimum: 0
+                    description: Lama proses berjalan dalam detik
+                    example: 12.58
+  /health/db:
+    get:
+      tags: [Kesehatan]
+      operationId: getDatabaseHealth
+      summary: Periksa koneksi ke MySQL dengan SELECT 1
+      responses:
+        '200':
+          description: Kueri berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  database:
+                    type: string
+                    enum: [reachable]
+        '503':
+          description: Kueri gagal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database]
+                properties:
+                  status:
+                    type: string
+                    enum: [error]
+                  database:
+                    type: string
+                    enum: [unreachable]
+  /api/user:
+    post:
+      tags: [Akun]
+      operationId: registerUser
+      summary: Buat akun tanpa membuka sesi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  $ref: '#/components/schemas/Name'
+                email:
+                  $ref: '#/components/schemas/Email'
+                password:
+                  $ref: '#/components/schemas/Password'
+      responses:
+        '201':
+          description: Akun berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '409':
+          description: Email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: email sudah di gunakan
+        '422':
+          $ref: '#/components/responses/InvalidBody'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/users/login:
+    post:
+      tags: [Akun]
+      operationId: loginUser
+      summary: Buat sesi baru selama 30 hari
+      description: Login berhasil juga membersihkan sesi kedaluwarsa seluruh pengguna.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  $ref: '#/components/schemas/Email'
+                password:
+                  $ref: '#/components/schemas/Password'
+      responses:
+        '200':
+          description: Gunakan nilai data sebagai token Bearer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: string
+                    format: uuid
+                    example: 724be060-4de7-4723-8ae0-c366bbaba299
+        '401':
+          description: Kredensial tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: email atau pw salah
+        '422':
+          $ref: '#/components/responses/InvalidBody'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/users/current:
+    get:
+      tags: [Akun]
+      operationId: getCurrentUser
+      summary: Baca profil pemilik sesi aktif
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil pengguna
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, email, created_at]
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      name:
+                        $ref: '#/components/schemas/Name'
+                      email:
+                        $ref: '#/components/schemas/Email'
+                      created_at:
+                        type: string
+                        format: date-time
+                        description: Waktu pembuatan akun
+                        example: '2026-12-10T08:45:00.000Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/users/logout:
+    delete:
+      tags: [Akun]
+      operationId: logoutUser
+      summary: Hapus sesi aktif yang diwakili token
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sesi berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: UUID
+      description: Tempel nilai data dari respons login tanpa tanda kutip atau awalan Bearer.
+  schemas:
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 255
+      example: Dina
+    Email:
+      type: string
+      format: email
+      maxLength: 255
+      example: dina@example.com
+    Password:
+      type: string
+      format: password
+      writeOnly: true
+      minLength: 1
+      maxLength: 72
+      example: contoh-lokal-2026
+    Success:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+  responses:
+    InvalidBody:
+      description: JSON tidak dapat diurai atau input gagal divalidasi oleh Elysia. Detail validasi dapat memuat input sensitif.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+          examples:
+            parse:
+              summary: JSON rusak
+              value:
+                error: Body tidak valid
+            validation:
+              summary: Contoh sebagian properti respons validasi dalam pengembangan
+              value:
+                type: validation
+                'on': body
+    Unauthorized:
+      description: Header Bearer tidak valid atau sesi tidak lagi aktif
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Unauthorize
+    ServerError:
+      description: Kesalahan internal pada operasi akun
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: terjadi kesalahan pada server
